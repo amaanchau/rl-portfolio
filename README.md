@@ -26,6 +26,7 @@ python3 -m venv .venv
 bash tune.sh                                  # hyperparameter search (validation set only)
 .venv/bin/python tune_summary.py runs_tune    # table of validation Sharpe per config
 bash run_all.sh                               # 5 seeds x {PPO, SAC, PPO+DSR}, then evaluate
+bash ablate.sh                                # PPO without the moving-average feature, and with gamma = 0.99
 ```
 
 A single run:
@@ -59,7 +60,17 @@ training-period tables are in `results/val/` and `results/train/`, and last-chec
 than best-validation) results are in `results/final_ckpt/`. The tuning log is in
 `results/tuning_summary.txt` (13 configurations × 2 seeds, selected on validation Sharpe only).
 
-Trained models (best-validation and final checkpoints) are in `runs/`.
+Ablations of the final PPO configuration (`ablate.sh`, same five seeds, results in `results/ablation/`):
+
+| Variant | Val. Sharpe | Test cum. return | Test Sharpe | p vs. final |
+|---|---|---|---|---|
+| Final (compact state, moving average, gamma = 0.9) | 1.10 ± 0.02 | 90.8% ± 1.8% | 0.74 ± 0.01 | – |
+| No moving-average feature | 1.10 ± 0.01 | 89.9% ± 2.3% | 0.73 ± 0.01 | 0.59 |
+| gamma = 0.99 | 1.11 ± 0.03 | 90.8% ± 1.5% | 0.74 ± 0.01 | 0.91 |
+
+Neither change makes a difference.
+
+Trained models (best-validation and final checkpoints) are in `runs/` and `runs_ablation/`.
 
 ## Files
 
@@ -73,6 +84,7 @@ Trained models (best-validation and final checkpoints) are in `runs/`.
 | `evaluate.py` | Test-period evaluation, statistics and figures |
 | `tune.sh`, `tune_summary.py` | Hyperparameter search on the validation years |
 | `run_all.sh` | Final experiments |
+| `ablate.sh` | Moving-average and discount-factor ablations |
 
 ## Attribution
 
@@ -80,4 +92,4 @@ Trained models (best-validation and final checkpoints) are in `runs/`.
 - **yfinance** provides the price data.
 - **FinRL** (Liu et al., 2020) was used as a design reference for loading Yahoo data and for the portfolio environment. No FinRL code is copied.
 - The environment design follows Jiang et al. (2017) (softmax weights with cash, log-return reward) and Liang et al. (2018) (weight drift, fee on turnover against drifted weights, price-noise augmentation). The differential Sharpe ratio follows Moody & Saffell (2001). The PPO settings and the MVO baseline follow Sood et al. (2023).
-- All code in this repository was written by us.
+- No code was copied from FinRL or any other repository. The environment, baselines, training, tuning, ablation and evaluation scripts were written for this project.

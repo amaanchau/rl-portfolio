@@ -1,0 +1,29 @@
+{
+  "args": {
+    "algo": "ppo",
+    "seed": 103,
+    "reward": "log",
+    "steps": 300000,
+    "eval_freq": 5000,
+    "fee": 0.001,
+    "no_ma": true,
+    "hp": "action_temp=1.0,features=compact,lr=0.0001",
+    "tag": "noma",
+    "out": "runs_ablation"
+  },
+  "cfg": {
+    "lookback": 30,
+    "fee": 0.001,
+    "reward": "log",
+    "reward_scale": null,
+    "use_ma": false,
+    "action_temp": 1.0,
+    "episode_len": 252,
+    "features": "compact"
+  },
+  "hp": {
+    "lr": 0.0001
+  },
+  "minutes": 1.4860245029131571,
+  "best_val_sharpe": 1.0982095217566783
+}

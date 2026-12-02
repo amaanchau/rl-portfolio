@@ -1,0 +1,30 @@
+{
+  "args": {
+    "algo": "ppo",
+    "seed": 101,
+    "reward": "log",
+    "steps": 300000,
+    "eval_freq": 5000,
+    "fee": 0.001,
+    "no_ma": false,
+    "hp": "action_temp=1.0,features=compact,lr=0.0001,gamma=0.99",
+    "tag": "g099",
+    "out": "runs_ablation"
+  },
+  "cfg": {
+    "lookback": 30,
+    "fee": 0.001,
+    "reward": "log",
+    "reward_scale": null,
+    "use_ma": true,
+    "action_temp": 1.0,
+    "episode_len": 252,
+    "features": "compact"
+  },
+  "hp": {
+    "lr": 0.0001,
+    "gamma": 0.99
+  },
+  "minutes": 1.5094194014867146,
+  "best_val_sharpe": 1.0910014724754
+}
