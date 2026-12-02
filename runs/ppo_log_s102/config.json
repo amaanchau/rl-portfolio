@@ -1,0 +1,29 @@
+{
+  "args": {
+    "algo": "ppo",
+    "seed": 102,
+    "reward": "log",
+    "steps": 300000,
+    "eval_freq": 5000,
+    "fee": 0.001,
+    "no_ma": false,
+    "hp": "action_temp=1.0,features=compact,lr=0.0001",
+    "tag": "",
+    "out": "runs"
+  },
+  "cfg": {
+    "lookback": 30,
+    "fee": 0.001,
+    "reward": "log",
+    "reward_scale": null,
+    "use_ma": true,
+    "action_temp": 1.0,
+    "episode_len": 252,
+    "features": "compact"
+  },
+  "hp": {
+    "lr": 0.0001
+  },
+  "minutes": 3.76557963291804,
+  "best_val_sharpe": 1.1002589425645304
+}

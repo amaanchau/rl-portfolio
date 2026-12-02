@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+runs_tune/
+runs_dev/
+logs/
+*.zip
+.DS_Store

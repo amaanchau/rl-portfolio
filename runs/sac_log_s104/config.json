@@ -1,0 +1,27 @@
+{
+  "args": {
+    "algo": "sac",
+    "seed": 104,
+    "reward": "log",
+    "steps": 100000,
+    "eval_freq": 5000,
+    "fee": 0.001,
+    "no_ma": false,
+    "hp": "action_temp=1.0,features=compact",
+    "tag": "",
+    "out": "runs"
+  },
+  "cfg": {
+    "lookback": 30,
+    "fee": 0.001,
+    "reward": "log",
+    "reward_scale": null,
+    "use_ma": true,
+    "action_temp": 1.0,
+    "episode_len": 252,
+    "features": "compact"
+  },
+  "hp": {},
+  "minutes": 12.169493202368418,
+  "best_val_sharpe": 1.1019680037082653
+}
