@@ -91,10 +91,11 @@ and US REITs (VNQ), then runs the two analyses below. Results are in `results/un
 | Equal weight, 12 assets | 12.1% (0.69) | 11.9% (0.68) | 10.8% (0.62) |
 | PPO, 12 assets | 11.4% (0.70) | 10.8% (0.67) | 8.5% (0.53) |
 
-Even with free trading PPO trails equal weight, and it tracks the uniform-including-cash portfolio
-at every fee. The agent's average cash weight is about 11% (8 stocks) and 7.6% (12 assets), i.e.
-1/9 and 1/13, before the COVID crash, during it and through 2022. It does not time the market; the
-gap to equal weight is the cash it always holds, and higher fees only widen it.
+Even with free trading PPO trails equal weight. With cheap trading it matches the
+uniform-including-cash portfolio, and since it trades about twice as much (1.6% vs. 0.8% a day),
+higher fees push it further behind. The agent's average cash weight is about 11% (8 stocks) and
+7.6% (12 assets), i.e. 1/9 and 1/13, before the COVID crash, during it and through 2022. It does
+not time the market; the gap to equal weight is the cash it always holds.
 
 **Regimes.** `regimes.py` cuts the test years at the COVID crash (2020-02-20 to 2020-03-23), the
 recovery, 2021, 2022 and 2023-24. Cumulative return in each regime:
