@@ -28,6 +28,7 @@ bash tune.sh                                  # hyperparameter search (validatio
 bash run_all.sh                               # 5 seeds x {PPO, SAC, PPO+DSR}, then evaluate
 bash ablate.sh                                # PPO without the moving-average feature, and with gamma = 0.99
 bash universe.sh                              # 8 stocks vs 12 assets, then fee sweep and regime breakdown
+bash walk_forward.sh                          # retrain PPO before each test year, then compare
 ```
 
 A single run:
@@ -114,6 +115,24 @@ return: bonds and gold lagged in 2020-24, and in 2022 stocks and bonds fell toge
 PPO again lands on the uniform portfolio (66.6% test return vs. 68.3% for uniform incl. cash), so a
 wider universe on its own does not get it past the equal-weight solution.
 
+**Walk-forward retraining.** Validation Sharpe falls as training continues, so maybe one fixed
+2010-2017 training window is the problem. `walk_forward.py` trains a fresh PPO agent before each
+test year Y on Y-10..Y-2, picks its checkpoint on Y-2..Y-1 and trades Y only (same config, 3 seeds,
+100k steps). The yearly tracks are stitched into 2020-2024, and every comparison strategy is also
+restarted from cash each year so the restarts cost them all the same. Results in `results/walk_forward/`:
+
+| Strategy | 2020 | 2021 | 2022 | 2023 | 2024 | Cum. return | Sharpe | Avg cash |
+|---|---|---|---|---|---|---|---|---|
+| Equal weight | 14.8% | 36.5% | -2.4% | 16.1% | 16.9% | 107.6% | 0.74 | 0.0% |
+| Uniform incl. cash | 13.7% | 32.0% | -2.0% | 14.2% | 15.0% | 93.3% | 0.75 | 11.1% |
+| PPO, trained once | 13.6% | 31.4% | -2.4% | 14.0% | 15.2% | 91.2% ± 2.1% | 0.74 | 11.1% |
+| PPO, walk-forward | 13.6% | 31.2% | -3.0% | 14.0% | 14.8% | 89.2% ± 2.1% | 0.73 | 11.0% |
+
+Retraining on the most recent years does not help: every yearly agent again holds about 1/9 in cash
+and tracks the uniform portfolio. The 2020 agents use the same windows as the main experiment and
+reproduce its validation Sharpe exactly, which checks the setup. So the gap is not stale training
+data; daily returns give PPO too weak a signal to learn anything better than a uniform split.
+
 ## Files
 
 | File | Purpose |
@@ -130,6 +149,7 @@ wider universe on its own does not get it past the equal-weight solution.
 | `universe.sh` | 8-stock vs 12-asset experiment, then the fee and regime analyses |
 | `fee_sweep.py` | Test-period results at fees from 0% to 0.5% |
 | `regimes.py` | Test-period results by market regime, and agent weights through the COVID crash |
+| `walk_forward.py` | Retrain PPO before each test year on the most recent data, then stitch and compare |
 
 ## Attribution
 
