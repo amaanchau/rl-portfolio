@@ -92,7 +92,8 @@ def main():
         except json.JSONDecodeError:
             hp[k] = v
     cfg = dict(DEFAULTS, reward=args.reward, fee=args.fee, use_ma=not args.no_ma)
-    for k in ("episode_len", "action_temp", "reward_scale", "lookback", "train_fee", "obs_noise", "features"):
+    for k in ("episode_len", "action_temp", "reward_scale", "lookback", "train_fee", "obs_noise", "features",
+              "universe"):
         if k in hp:
             cfg[k] = hp.pop(k)
 
@@ -100,7 +101,7 @@ def main():
     run_dir = os.path.join(args.out, name)
     os.makedirs(run_dir, exist_ok=True)
 
-    prices = load_prices()
+    prices = load_prices(universe=cfg.get("universe", "stocks"))
     n_envs = 4 if args.algo == "ppo" else 1
     train_env = make_vec_env(lambda: Monitor(make_env(prices, "train", cfg, train=True)),
                              n_envs=n_envs, seed=args.seed)

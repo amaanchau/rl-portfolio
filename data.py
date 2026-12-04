@@ -11,6 +11,9 @@ import pandas as pd
 
 TICKERS = ["AAPL", "MSFT", "JPM", "JNJ", "XOM", "PG", "KO", "HD"]
 BENCHMARK = "SPY"
+# "multi" adds long-term Treasuries, gold, developed ex-US stocks and US REITs, which
+# move differently from large-cap US stocks, so allocation has more to gain
+UNIVERSES = {"stocks": TICKERS, "multi": TICKERS + ["TLT", "GLD", "EFA", "VNQ"]}
 START, END = "2009-01-01", "2025-01-01"
 
 # Chronological splits (inclusive start, exclusive end)
@@ -21,20 +24,23 @@ SPLITS = {
     "trainval": ("2010-01-01", "2020-01-01"),
 }
 
-CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "prices.csv")
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+CACHE = os.path.join(DATA_DIR, "prices.csv")
 
 
-def load_prices(refresh=False):
-    """Return a DataFrame of adjusted close prices, columns = TICKERS + [SPY]."""
-    if os.path.exists(CACHE) and not refresh:
-        return pd.read_csv(CACHE, index_col=0, parse_dates=True)
+def load_prices(refresh=False, universe="stocks"):
+    """Return a DataFrame of adjusted close prices, columns = UNIVERSES[universe] + [SPY]."""
+    tickers = UNIVERSES[universe]
+    cache = CACHE if universe == "stocks" else os.path.join(DATA_DIR, f"prices_{universe}.csv")
+    if os.path.exists(cache) and not refresh:
+        return pd.read_csv(cache, index_col=0, parse_dates=True)
     import yfinance as yf
 
-    raw = yf.download(TICKERS + [BENCHMARK], start=START, end=END,
+    raw = yf.download(tickers + [BENCHMARK], start=START, end=END,
                       auto_adjust=True, progress=False)
-    prices = raw["Close"][TICKERS + [BENCHMARK]].dropna(how="any")
-    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
-    prices.to_csv(CACHE)
+    prices = raw["Close"][tickers + [BENCHMARK]].dropna(how="any")
+    os.makedirs(DATA_DIR, exist_ok=True)
+    prices.to_csv(cache)
     return prices
 
 

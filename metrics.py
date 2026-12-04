@@ -1,17 +1,25 @@
 """Performance metrics and policy rollouts. Our own code; metric definitions follow
 the evaluation used by Yang et al. (2020) and Sood et al. (2023)."""
-import numpy as np
+import glob
+import json
+import os
+import re
+from collections import defaultdict
 
-from data import TICKERS, split
+import numpy as np
+from stable_baselines3 import PPO, SAC
+
+from data import UNIVERSES, split
 from env import PortfolioEnv
 
 WARMUP = 60          # rows kept before each split so every strategy starts on the split's first day
+ALGOS = {"ppo": PPO, "sac": SAC}
 
 
 def make_env(prices, split_name, cfg, train=False, seed=None):
     d = split(prices, split_name, lookback=WARMUP)
     return PortfolioEnv(
-        d[TICKERS], lookback=cfg["lookback"],
+        d[UNIVERSES[cfg.get("universe", "stocks")]], lookback=cfg["lookback"],
         fee=cfg.get("train_fee", cfg["fee"]) if train else cfg["fee"], reward=cfg["reward"],
         reward_scale=cfg.get("reward_scale"), use_ma=cfg.get("use_ma", True),
         action_temp=cfg.get("action_temp", 5.0),
@@ -35,6 +43,25 @@ def metrics(log_rets, turnovers=None):
     if turnovers is not None:
         out["avg_turnover"] = float(np.mean(turnovers[1:]))   # skip initial buy-in
     return out
+
+
+def rollout_runs(prices, runs_dir, split_name, checkpoint="best_model", fee=None):
+    """Load every run in runs_dir/<group>_s<seed> and roll it out on a split.
+    fee overrides the fee the agent was trained with (test-time fee sensitivity).
+    Returns {group: [dict(seed, lr, to, w, dates), ...]}."""
+    groups = defaultdict(list)
+    for d in sorted(glob.glob(os.path.join(runs_dir, "*_s*"))):
+        cfg_path, model_path = os.path.join(d, "config.json"), os.path.join(d, checkpoint + ".zip")
+        if not (os.path.exists(cfg_path) and os.path.exists(model_path)):
+            continue
+        with open(cfg_path) as f:
+            c = json.load(f)
+        cfg = dict(c["cfg"], fee=c["cfg"]["fee"] if fee is None else fee)
+        model = ALGOS[c["args"]["algo"]].load(model_path, device="cpu")
+        lr, to, w, dates = rollout_model(model, make_env(prices, split_name, cfg))
+        group = re.sub(r"_s\d+$", "", os.path.basename(d))
+        groups[group].append(dict(seed=c["args"]["seed"], lr=lr, to=to, w=w, dates=dates))
+    return dict(groups)
 
 
 def rollout_model(model, env, deterministic=True):

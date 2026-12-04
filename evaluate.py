@@ -25,7 +25,7 @@ from scipy import stats
 from stable_baselines3 import PPO, SAC
 
 from baselines import MVO, equal_weight, run_policy
-from data import TICKERS, load_prices
+from data import UNIVERSES, load_prices
 from env import PortfolioEnv
 from metrics import WARMUP, make_env, metrics, rollout_model
 from data import split as split_prices
@@ -47,10 +47,10 @@ def block_bootstrap_ci(x, block=21, n=5000, seed=0):
     return np.percentile(means, [2.5, 97.5]), float((means <= 0).mean())
 
 
-def run_baselines(prices, split_name, fee):
+def run_baselines(prices, split_name, fee, universe="stocks"):
     d = split_prices(prices, split_name, lookback=WARMUP)
     out = {}
-    env = PortfolioEnv(d[TICKERS], fee=fee, warmup=WARMUP)
+    env = PortfolioEnv(d[UNIVERSES[universe]], fee=fee, warmup=WARMUP)
     out["Equal weight"] = run_policy(env, equal_weight)
     # Diagnostic: uniform over cash + N stocks, i.e. the softmax of a zero action
     out["Uniform incl. cash"] = run_policy(env, lambda e: np.ones(e.N + 1) / (e.N + 1))
@@ -60,15 +60,26 @@ def run_baselines(prices, split_name, fee):
     return out
 
 
+
+def run_all_baselines(prices, split_name, fee):
+    """The stock-universe baselines plus equal weight and MVO over the multi-asset
+    universe. `prices` must hold the multi-asset columns."""
+    out = run_baselines(prices, split_name, fee, "stocks")
+    multi = run_baselines(prices, split_name, fee, "multi")
+    out["Equal weight (12 assets)"] = multi["Equal weight"]
+    out["MVO (12 assets)"] = multi["MVO (monthly)"]
+    return out
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", default="runs")
     ap.add_argument("--split", default="test")
     ap.add_argument("--checkpoint", default="best_model", choices=["best_model", "final_model"])
     ap.add_argument("--out", default="results")
+    ap.add_argument("--universe", default="stocks", choices=list(UNIVERSES))
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    prices = load_prices()
+    prices = load_prices(universe=args.universe)
 
     # ---- agents
     groups = defaultdict(list)
@@ -86,7 +97,7 @@ def main():
                                   m=metrics(lr, to), val_sharpe=c["best_val_sharpe"]))
         fee = c["cfg"]["fee"]
 
-    base = run_baselines(prices, args.split, fee if groups else 0.001)
+    base = run_baselines(prices, args.split, fee if groups else 0.001, args.universe)
     dates = base["Equal weight"][3]
     ew_lr = base["Equal weight"][0]
 
@@ -173,12 +184,13 @@ def main():
     # average allocation over time for each agent group (seed mean, 21-day smoothing)
     for g, runs in groups.items():
         Wt = np.mean([r["w"] for r in runs], axis=0)
-        Wt = pd.DataFrame(Wt, index=idx, columns=["CASH"] + TICKERS).rolling(21, min_periods=1).mean()
+        tickers = next(t for t in UNIVERSES.values() if len(t) + 1 == Wt.shape[1])
+        Wt = pd.DataFrame(Wt, index=idx, columns=["CASH"] + tickers).rolling(21, min_periods=1).mean()
         fig, ax = plt.subplots(figsize=(9, 3.5))
         ax.stackplot(idx, Wt.values.T, labels=Wt.columns)
         ax.set_ylim(0, 1)
         ax.set_title(f"{g}: average target weights (seed mean, 21-day smoothing)")
-        ax.legend(fontsize=7, ncol=9, loc="upper center", bbox_to_anchor=(0.5, -0.08), frameon=False)
+        ax.legend(fontsize=7, ncol=len(tickers) + 1, loc="upper center", bbox_to_anchor=(0.5, -0.08), frameon=False)
         fig.tight_layout()
         fig.savefig(os.path.join(args.out, f"weights_{g}_{args.split}.png"), dpi=200)
         plt.close("all")
@@ -196,7 +208,7 @@ def main():
         Y = np.array([c[1][:L] for c in curves])
         ax.plot(x, Y.mean(0), color=palette[i % 5], label=g)
         ax.fill_between(x, Y.mean(0) - Y.std(0), Y.mean(0) + Y.std(0), color=palette[i % 5], alpha=0.2)
-    ax.axhline(metrics(run_baselines(prices, "val", 0.001)["Equal weight"][0])["sharpe"],
+    ax.axhline(metrics(run_baselines(prices, "val", 0.001, args.universe)["Equal weight"][0])["sharpe"],
                color="#555555", ls="--", lw=1, label="Equal weight (val)")
     ax.set_xlabel("Training timesteps")
     ax.set_ylabel("Validation Sharpe (2018-19)")
