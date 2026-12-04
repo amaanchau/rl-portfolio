@@ -27,6 +27,7 @@ bash tune.sh                                  # hyperparameter search (validatio
 .venv/bin/python tune_summary.py runs_tune    # table of validation Sharpe per config
 bash run_all.sh                               # 5 seeds x {PPO, SAC, PPO+DSR}, then evaluate
 bash ablate.sh                                # PPO without the moving-average feature, and with gamma = 0.99
+bash universe.sh                              # 8 stocks vs 12 assets, then fee sweep and regime breakdown
 ```
 
 A single run:
@@ -72,6 +73,46 @@ Neither change makes a difference.
 
 Trained models (best-validation and final checkpoints) are in `runs/` and `runs_ablation/`.
 
+## Why the agents lose: fees, regimes and a wider asset universe
+
+`universe.sh` retrains the final PPO config (3 seeds, 100k steps) on the original 8 stocks and on
+a 12-asset universe that adds long-term Treasuries (TLT), gold (GLD), developed ex-US stocks (EFA)
+and US REITs (VNQ), then runs the two analyses below. Results are in `results/universe/`,
+`results/fees/` and `results/regimes/`.
+
+**Fees are not the reason.** `fee_sweep.py` reruns every strategy on the test years at fees from
+0% to 0.5% (agents frozen, trained at 0.1%). Annualised return (Sharpe):
+
+| Strategy | 0% | 0.1% | 0.5% |
+|---|---|---|---|
+| Equal weight | 15.9% (0.75) | 15.6% (0.73) | 14.5% (0.68) |
+| Uniform incl. cash | 14.2% (0.76) | 14.0% (0.75) | 13.0% (0.70) |
+| PPO, 8 stocks | 14.2% (0.76) | 13.8% (0.73) | 11.9% (0.64) |
+| Equal weight, 12 assets | 12.1% (0.69) | 11.9% (0.68) | 10.8% (0.62) |
+| PPO, 12 assets | 11.4% (0.70) | 10.8% (0.67) | 8.5% (0.53) |
+
+Even with free trading PPO trails equal weight, and it tracks the uniform-including-cash portfolio
+at every fee. The agent's average cash weight is about 11% (8 stocks) and 7.6% (12 assets), i.e.
+1/9 and 1/13, before the COVID crash, during it and through 2022. It does not time the market; the
+gap to equal weight is the cash it always holds, and higher fees only widen it.
+
+**Regimes.** `regimes.py` cuts the test years at the COVID crash (2020-02-20 to 2020-03-23), the
+recovery, 2021, 2022 and 2023-24. Cumulative return in each regime:
+
+| Strategy | COVID crash | Recovery | 2021 | 2022 | 2023-24 |
+|---|---|---|---|---|---|
+| Equal weight | -33.2% | 65.5% | 34.8% | -1.5% | 35.4% |
+| PPO, 8 stocks | -29.9% | 56.9% | 29.9% | -1.6% | 31.0% |
+| Equal weight, 12 assets | -28.1% | 53.9% | 26.1% | -7.3% | 30.0% |
+| PPO, 12 assets | -26.5% | 49.5% | 23.3% | -6.7% | 27.2% |
+| MVO, 12 assets | -7.3% | 28.9% | 13.6% | 0.8% | -10.5% |
+
+The agents lose less in the crash only because of their fixed cash slice, and give it back in every
+rally. More assets lower risk (12-asset PPO has the smallest drawdown of the learned agents) but not
+return: bonds and gold lagged in 2020-24, and in 2022 stocks and bonds fell together. With 12 assets
+PPO again lands on the uniform portfolio (66.6% test return vs. 68.3% for uniform incl. cash), so a
+wider universe on its own does not get it past the equal-weight solution.
+
 ## Files
 
 | File | Purpose |
@@ -85,6 +126,9 @@ Trained models (best-validation and final checkpoints) are in `runs/` and `runs_
 | `tune.sh`, `tune_summary.py` | Hyperparameter search on the validation years |
 | `run_all.sh` | Final experiments |
 | `ablate.sh` | Moving-average and discount-factor ablations |
+| `universe.sh` | 8-stock vs 12-asset experiment, then the fee and regime analyses |
+| `fee_sweep.py` | Test-period results at fees from 0% to 0.5% |
+| `regimes.py` | Test-period results by market regime, and agent weights through the COVID crash |
 
 ## Attribution
 
