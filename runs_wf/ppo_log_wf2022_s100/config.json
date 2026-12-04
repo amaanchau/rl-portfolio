@@ -1,0 +1,20 @@
+{
+  "year": 2022,
+  "seed": 100,
+  "steps": 100000,
+  "cfg": {
+    "lookback": 30,
+    "fee": 0.001,
+    "reward": "log",
+    "reward_scale": null,
+    "use_ma": true,
+    "action_temp": 1.0,
+    "episode_len": 252,
+    "features": "compact"
+  },
+  "hp": {
+    "lr": 0.0001
+  },
+  "minutes": 1.1722517132759094,
+  "best_val_sharpe": 0.8643402183335437
+}
