@@ -1,0 +1,30 @@
+{
+  "args": {
+    "algo": "ppo",
+    "seed": 101,
+    "reward": "log",
+    "steps": 100000,
+    "eval_freq": 5000,
+    "fee": 0.001,
+    "no_ma": false,
+    "hp": "action_temp=1.0,features=compact,lr=0.0001,universe=stocks",
+    "tag": "stocks",
+    "out": "runs_universe"
+  },
+  "cfg": {
+    "lookback": 30,
+    "fee": 0.001,
+    "reward": "log",
+    "reward_scale": null,
+    "use_ma": true,
+    "action_temp": 1.0,
+    "episode_len": 252,
+    "features": "compact",
+    "universe": "stocks"
+  },
+  "hp": {
+    "lr": 0.0001
+  },
+  "minutes": 0.902308479944865,
+  "best_val_sharpe": 1.0899296985862987
+}
